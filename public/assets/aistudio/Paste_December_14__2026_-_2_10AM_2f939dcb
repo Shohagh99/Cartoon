@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>বাংলা কার্টুন স্টুডিও প্রো — ফ্রি ২ডি অ্যানিমেশন মেকার</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --primary: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: "Noto Sans Bengali", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .brand { font-size: 20px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .badge { background: #064e3b; color: #34d399; font-size: 11px; padding: 3px 8px; border-radius: 99px; border: 1px solid #059669; }
+    .app-layout {
+      max-width: 1320px; margin: 16px auto; padding: 0 16px;
+      display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px;
+    }
+    @media (max-width: 980px) { .app-layout { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .stage-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 2px solid var(--border); background: #000; }
+    canvas { width: 100%; height: auto; display: block; }
+    .rec-indicator {
+      position: absolute; top: 12px; right: 12px; background: rgba(220, 38, 38, 0.92);
+      color: #fff; padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 700;
+      display: none; align-items: center; gap: 6px;
+    }
+    .toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar { grid-template-columns: repeat(2, 1fr); } }
+    button {
+      border: none; border-radius: 9px; padding: 10px 12px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: 0.18s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-play { background: var(--success); color: #052e16; }
+    .btn-stop { background: var(--danger); color: #fff; }
+    .btn-rec { background: #a855f7; color: #fff; }
+    .btn-img { background: var(--primary); color: #082f49; }
+    .btn-warn { background: var(--warning); color: #0f172a; }
+    .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+    .tab-btn.active { background: var(--primary); color: #082f49; border-color: var(--primary); }
+
+    .form-grid { display: grid; gap: 10px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px;
+    }
+    textarea { min-height: 64px; resize: vertical; }
+    .box-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .box-title { font-size: 13px; font-weight: 700; color: #facc15; margin-bottom: 8px; }
+
+    .timeline-header { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+    .scene-list { margin-top: 8px; max-height: 230px; overflow-y: auto; display: grid; gap: 8px; }
+    .scene-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px;
+    }
+    .scene-card.active-scene { border-color: var(--success); box-shadow: 0 0 0 1px var(--success); }
+    .scene-actions { display: flex; gap: 5px; }
+    .mini-btn { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+    .status-bar { margin-top: 10px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🎬 বাংলা কার্টুন স্টুডিও প্রো <span class="badge">১০০% ফ্রি • অফলাইন ও অনলাইন</span></div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-ghost" onclick="loadSampleStory()">📖 ডেমো গল্প লোড</button>
+      <button class="btn-ghost" onclick="exportProjectJSON()">💾 প্রজেক্ট সেভ (.json)</button>
+    </div>
+  </header>
+
+  <main class="app-layout">
+    <!-- Left Stage -->
+    <section class="panel">
+      <div class="stage-wrap">
+        <canvas id="stage" width="854" height="480"></canvas>
+        <div class="rec-indicator" id="recBadge">● ভিডিও রেকর্ড হচ্ছে...</div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn-play" id="btnPlay" onclick="playMovie(false)">▶ পুরো কার্টুন চালান</button>
+        <button class="btn-rec" id="btnRec" onclick="playMovie(true)">🎥 ভিডিও রেকর্ড ও সেভ</button>
+        <button class="btn-stop" onclick="stopAll()">⏹ থামান</button>
+        <button class="btn-img" onclick="downloadPNG()">📷 ফ্রেম ছবি</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin-top:8px;">
+        <button class="btn-warn" onclick="playSFX('pop')">🔔 পপ সাউন্ড</button>
+        <button class="btn-warn" onclick="playSFX('boing')">😲 কমেডি সাউন্ড</button>
+        <button class="btn-warn" onclick="playSFX('win')">🎉 জয়ধ্বনি</button>
+        <button class="btn-ghost" onclick="toggleBGM()" id="bgmBtn">🎵 মিউজিক: বন্ধ</button>
+      </div>
+
+      <div class="status-bar">
+        <span id="statusText">প্রস্তুত: ডায়ালগ লিখে সিন যোগ করুন বা ডেমো গল্প চালান।</span>
+        <span id="sceneCounter">মোট সিন: ০</span>
+      </div>
+    </section>
+
+    <!-- Right Editor -->
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabEditor" onclick="switchTab('editor')">✏️ সিন এডিটর</button>
+        <button class="tab-btn" id="tabTimeline" onclick="switchTab('timeline')">🎞️ স্টোরি টাইমলাইন</button>
+      </div>
+
+      <!-- Editor View -->
+      <div id="viewEditor" class="form-grid">
+        <div class="row-2">
+          <div>
+            <label>ব্যাকগ্রাউন্ড দৃশ্য</label>
+            <select id="bgTheme" onchange="previewCurrent()">
+              <option value="village">সবুজ গ্রাম ও সূর্য</option>
+              <option value="river">নদীর ঘাট ও নৌকা</option>
+              <option value="school">স্কুল প্রাঙ্গণ</option>
+              <option value="city">রাতের শহর</option>
+              <option value="room">ঘরের ভেতর</option>
+            </select>
+          </div>
+          <div>
+            <label>দৃশ্যের ধরন (মোড)</label>
+            <select id="sceneMode" onchange="toggleSecondCharUI(); previewCurrent();">
+              <option value="duet">ডুয়েট (২টি চরিত্র মুখোমুখি)</option>
+              <option value="solo">সলো (১টি চরিত্র)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Character 1 -->
+        <div class="box-card">
+          <div class="box-title">চরিত্র ১ (বাম পাশে)</div>
+          <div class="row-2">
+            <div>
+              <label>ধরন</label>
+              <select id="c1Type" onchange="autoName(1); previewCurrent();">
+                <option value="boy">খোকন (ছেলে)</option>
+                <option value="girl">মিনা (মেয়ে)</option>
+                <option value="elder">দাদু (বয়স্ক)</option>
+                <option value="robot">রোবো-১ (রোবট)</option>
+              </select>
+            </div>
+            <div>
+              <label>নাম</label>
+              <input id="c1Name" type="text" value="খোকন" oninput="previewCurrent()" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-top:6px;">
+            <div>
+              <label>মুড / এক্সপ্রেশন</label>
+              <select id="c1Mood" onchange="previewCurrent()">
+                <option value="happy">হাসিখুশি</option>
+                <option value="surprised">অবাক</option>
+                <option value="angry">রাগান্বিত</option>
+                <option value="sad">দুঃখী</option>
+              </select>
+            </div>
+            <div>
+              <label>ভয়েস পিচ</label>
+              <select id="c1Voice">
+                <option value="normal">স্বাভাবিক</option>
+                <option value="kid">শিশু কণ্ঠ</option>
+                <option value="deep">গম্ভীর কণ্ঠ</option>
+                <option value="robot">রোবট কণ্ঠ</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Character 2 -->
+        <div class="box-card" id="c2Box">
+          <div class="box-title">চরিত্র ২ (ডান পাশে)</div>
+          <div class="row-2">
+            <div>
+              <label>ধরন</label>
+              <select id="c2Type" onchange="autoName(2); previewCurrent();">
+                <option value="girl">মিনা (মেয়ে)</option>
+                <option value="boy">খোকন (ছেলে)</option>
+                <option value="elder">দাদু (বয়স্ক)</option>
+                <option value="robot">রোবো-১ (রোবট)</option>
+              </select>
+            </div>
+            <div>
+              <label>নাম</label>
+              <input id="c2Name" type="text" value="মিনা" oninput="previewCurrent()" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-top:6px;">
+            <div>
+              <label>মুড / এক্সপ্রেশন</label>
+              <select id="c2Mood" onchange="previewCurrent()">
+                <option value="happy">হাসিখুশি</option>
+                <option value="surprised">অবাক</option>
+                <option value="angry">রাগান্বিত</option>
+                <option value="sad">দুঃখী</option>
+              </select>
+            </div>
+            <div>
+              <label>ভয়েস পিচ</label>
+              <select id="c2Voice">
+                <option value="kid">শিশু / মিষ্টি কণ্ঠ</option>
+                <option value="normal">স্বাভাবিক</option>
+                <option value="deep">গম্ভীর কণ্ঠ</option>
+                <option value="robot">রোবট কণ্ঠ</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dialogue & Sound -->
+        <div class="row-2">
+          <div>
+            <label>এই সিনে কে কথা বলবে?</label>
+            <select id="speakerSide" onchange="previewCurrent()">
+              <option value="1">চরিত্র ১ (বাম পাশের জন)</option>
+              <option value="2">চরিত্র ২ (ডান পাশের জন)</option>
+            </select>
+          </div>
+          <div>
+            <label>সিন শুরুর সাউন্ড ইফেক্ট</label>
+            <select id="sceneSfx">
+              <option value="none">সাউন্ড নেই</option>
+              <option value="pop">পপ / আনন্দ ধ্বনি</option>
+              <option value="boing">অবাক / কমেডি সাউন্ড</option>
+              <option value="win">জয়ধ্বনি</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label>বাংলা ডায়ালগ</label>
+          <textarea id="dialogueText" oninput="previewCurrent()" placeholder="বাংলায় ডায়ালগ লিখুন...">আরে মিনা! দেখো আজকে আমাদের গ্রামের আকাশটা কত সুন্দর!</textarea>
+        </div>
+
+        <div class="row-2">
+          <button class="btn-play" onclick="saveScene()">➕ সিন যোগ করুন</button>
+          <button class="btn-ghost" onclick="previewSpeak()">🔊 ভয়েস টেস্ট করুন</button>
+        </div>
+      </div>
+
+      <!-- Timeline View -->
+      <div id="viewTimeline" style="display:none;">
+        <div class="timeline-header">
+          <strong style="font-size:14px; color:#facc15;">তৈরি করা সিনসমূহ</strong>
+          <button class="btn-stop mini-btn" onclick="clearAllScenes()">সব মুছুন</button>
+        </div>
+        <div class="scene-list" id="sceneList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const STORAGE_KEY = "bangla_cartoon_studio_scenes_v1";
+
+    let scenes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let isPlaying = false;
+    let currentPlayingIdx = -1;
+    let animId = null;
+    let tick = 0;
+
+    // Web Audio API Synthesizer & Mixer (for Recording + Live Playback)
+    let audioCtx = null;
+    let mediaDest = null;
+    let bgmInterval = null;
+    let bgmEnabled = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        mediaDest = audioCtx.createMediaStreamDestination();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playTone(freq, type, startTime, duration, vol = 0.2) {
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(vol, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (mediaDest) gain.connect(mediaDest);
+      osc.start(startTime);
+      osc.stop(startTime + duration);
+    }
+
+    function playSFX(type) {
+      if (!type || type === "none") return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      if (type === "pop") {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(820, now + 0.18);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (mediaDest) gain.connect(mediaDest);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      } else if (type === "boing") {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(170, now);
+        osc.frequency.exponentialRampToValueAtTime(540, now + 0.16);
+        osc.frequency.exponentialRampToValueAtTime(200, now + 0.36);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (mediaDest) gain.connect(mediaDest);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      } else if (type === "win") {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, "triangle", now + i * 0.1, 0.28, 0.2));
+      }
+    }
+
+    function toggleBGM() {
+      bgmEnabled = !bgmEnabled;
+      document.getElementById("bgmBtn").textContent = bgmEnabled ? "🎵 মিউজিক: চালু" : "🎵 মিউজিক: বন্ধ";
+      if (bgmEnabled) {
+        initAudio();
+        let step = 0;
+        const melody = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 392.00];
+        bgmInterval = setInterval(() => {
+          if (!bgmEnabled) return;
+          playTone(melody[step % melody.length], "sine", audioCtx.currentTime, 0.35, 0.06);
+          step++;
+        }, 420);
+      } else {
+        clearInterval(bgmInterval);
+      }
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tabEditor").classList.toggle("active", tab === "editor");
+      document.getElementById("tabTimeline").classList.toggle("active", tab === "timeline");
+      document.getElementById("viewEditor").style.display = tab === "editor" ? "grid" : "none";
+      document.getElementById("viewTimeline").style.display = tab === "timeline" ? "block" : "none";
+      renderTimeline();
+    }
+
+    function toggleSecondCharUI() {
+      const mode = document.getElementById("sceneMode").value;
+      document.getElementById("c2Box").style.display = mode === "duet" ? "block" : "none";
+      if (mode === "solo") document.getElementById("speakerSide").value = "1";
+    }
+
+    function autoName(num) {
+      const names = { boy: "খোকন", girl: "মিনা", elder: "দাদু", robot: "রোবো-১" };
+      const type = document.getElementById(`c${num}Type`).value;
+      document.getElementById(`c${num}Name`).value = names[type] || "চরিত্র";
+    }
+
+    function readEditorScene() {
+      return {
+        bg: document.getElementById("bgTheme").value,
+        mode: document.getElementById("sceneMode").value,
+        c1: {
+          type: document.getElementById("c1Type").value,
+          name: document.getElementById("c1Name").value.trim() || "চরিত্র ১",
+          mood: document.getElementById("c1Mood").value,
+          voice: document.getElementById("c1Voice").value
+        },
+        c2: {
+          type: document.getElementById("c2Type").value,
+          name: document.getElementById("c2Name").value.trim() || "চরিত্র ২",
+          mood: document.getElementById("c2Mood").value,
+          voice: document.getElementById("c2Voice").value
+        },
+        speaker: document.getElementById("speakerSide").value,
+        sfx: document.getElementById("sceneSfx").value,
+        text: document.getElementById("dialogueText").value.trim()
+      };
+    }
+
+    // Drawing Functions
+    function drawBackground(theme, t) {
+      const W = canvas.width, H = canvas.height;
+      if (theme === "village") {
+        ctx.fillStyle = "#7dd3fc";
+        ctx.fillRect(0, 0, W, 330);
+        // Sun
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(740, 75, 40, 0, Math.PI * 2);
+        ctx.fill();
+        // Flying Birds
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          const bx = ((t * 1.4 + i * 160) % (W + 100)) - 50;
+          const by = 70 + i * 22 + Math.sin(t * 0.1 + i) * 5;
+          ctx.beginPath();
+          ctx.moveTo(bx - 10, by);
+          ctx.quadraticCurveTo(bx - 4, by - 8, bx, by);
+          ctx.quadraticCurveTo(bx + 4, by - 8, bx + 10, by);
+          ctx.stroke();
+        }
+        // Hills & Ground
+        ctx.fillStyle = "#4ade80";
+        ctx.beginPath();
+        ctx.ellipse(240, 340, 360, 95, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#22c55e";
+        ctx.fillRect(0, 330, W, 150);
+        // Hut
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(375, 255, 105, 75);
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath();
+        ctx.moveTo(360, 255);
+        ctx.lineTo(427, 205);
+        ctx.lineTo(495, 255);
+        ctx.closePath();
+        ctx.fill();
+      } else if (theme === "river") {
+        ctx.fillStyle = "#bae6fd";
+        ctx.fillRect(0, 0, W, 270);
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(0, 270, W, 110);
+        const boatX = 360 + Math.sin(t * 0.03) * 28;
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath();
+        ctx.moveTo(boatX, 300);
+        ctx.lineTo(boatX + 130, 300);
+        ctx.lineTo(boatX + 105, 326);
+        ctx.lineTo(boatX + 25, 326);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#16a34a";
+        ctx.fillRect(0, 375, W, 105);
+      } else if (theme === "school") {
+        ctx.fillStyle = "#93c5fd";
+        ctx.fillRect(0, 0, W, 340);
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(290, 175, 280, 165);
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(280, 160, 300, 18);
+        // BD Flag
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(430, 160);
+        ctx.lineTo(430, 95);
+        ctx.stroke();
+        ctx.fillStyle = "#15803d";
+        ctx.fillRect(432, 97, 54, 32);
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(458, 113, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#22c55e";
+        ctx.fillRect(0, 340, W, 140);
+      } else if (theme === "city") {
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(0, 0, W, 340);
+        ctx.fillStyle = "#fef9c3";
+        ctx.beginPath();
+        ctx.arc(730, 75, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(310, 130, 100, 210);
+        ctx.fillRect(435, 160, 115, 180);
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(0, 340, W, 140);
+      } else {
+        ctx.fillStyle = "#fef3c7";
+        ctx.fillRect(0, 0, W, 350);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(355, 110, 145, 115);
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(355, 110, 145, 115);
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(0, 350, W, 130);
+      }
+    }
+
+    function drawCharacter(charData, cx, baseCy, flipX, t, isTalking) {
+      const bounce = (isPlaying && isTalking) ? Math.sin(t * 0.18) * 7 : 0;
+      const cy = baseCy + bounce;
+
+      const shirts = { boy: "#f97316", girl: "#ec4899", elder: "#e2e8f0", robot: "#64748b" };
+      const skins = { boy: "#fed7aa", girl: "#ffedd5", elder: "#fde68a", robot: "#94a3b8" };
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (flipX) ctx.scale(-1, 1);
+
+      // Body
+      ctx.fillStyle = shirts[charData.type] || "#f97316";
+      ctx.beginPath();
+      ctx.roundRect(-40, 0, 80, 92, charData.type === "robot" ? 6 : 18);
+      ctx.fill();
+
+      // Animated Arm
+      const armAngle = isTalking ? Math.sin(t * 0.25) * 0.48 : 0.12;
+      ctx.save();
+      ctx.translate(40, 18);
+      ctx.rotate(armAngle);
+      ctx.strokeStyle = skins[charData.type];
+      ctx.lineWidth = 13;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(40, -24);
+      ctx.stroke();
+      ctx.restore();
+
+      // Head
+      ctx.fillStyle = skins[charData.type];
+      if (charData.type === "robot") {
+        ctx.fillRect(-40, -84, 80, 74);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, -84);
+        ctx.lineTo(0, -106);
+        ctx.stroke();
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(0, -108, 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, -42, 44, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Hair / Glasses
+      if (charData.type === "boy") {
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(0, -51, 44, Math.PI, Math.PI * 2);
+        ctx.fill();
+      } else if (charData.type === "girl") {
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(0, -50, 45, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-44, -46, 14, 0, Math.PI * 2);
+        ctx.arc(44, -46, 14, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (charData.type === "elder") {
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.arc(0, -54, 43, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(-26, -52, 20, 15);
+        ctx.strokeRect(6, -52, 20, 15);
+      }
+
+      // Eyes
+      ctx.fillStyle = charData.type === "robot" ? "#38bdf8" : "#0f172a";
+      const er = charData.mood === "surprised" ? 7 : 5;
+      ctx.beginPath();
+      ctx.arc(-14, -44, er, 0, Math.PI * 2);
+      ctx.arc(14, -44, er, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyebrows
+      if (charData.mood === "angry") {
+        ctx.strokeStyle = "#7f1d1d";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-22, -56); ctx.lineTo(-7, -50);
+        ctx.moveTo(22, -56); ctx.lineTo(7, -50);
+        ctx.stroke();
+      }
+
+      // Mouth
+      ctx.strokeStyle = "#991b1b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (isTalking && Math.floor(t / 5) % 2 === 0) {
+        ctx.arc(0, -23, 9, 0, Math.PI * 2);
+      } else if (charData.mood === "surprised") {
+        ctx.arc(0, -23, 7, 0, Math.PI * 2);
+      } else if (charData.mood === "angry" || charData.mood === "sad") {
+        ctx.arc(0, -15, 13, 1.15 * Math.PI, 1.85 * Math.PI);
+      } else {
+        ctx.arc(0, -27, 13, 0.15 * Math.PI, 0.85 * Math.PI);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Name Badge (Unflipped)
+      ctx.fillStyle = isTalking ? "#16a34a" : "#0f172a";
+      ctx.beginPath();
+      ctx.roundRect(cx - 48, cy + 98, 96, 24, 6);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(charData.name, cx, cy + 114);
+    }
+
+    function drawSpeechBubble(text, speakerSide, isDuet) {
+      if (!text) return;
+      const bw = 390, bh = 122;
+      let bx = 232, by = 36;
+      if (isDuet) {
+        bx = speakerSide === "1" ? 130 : 334;
+      } else {
+        bx = 340; by = 70;
+      }

@@ -1,0 +1,6 @@
+{
+  "name": "AI Cartoon Studio",
+  "description": "Create 2D animated cartoon videos in Bengali, English, and Hindi with AI script-to-scene generation, lip sync, custom characters, and MP4 export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
